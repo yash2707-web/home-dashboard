@@ -5,141 +5,214 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Smart home monitoring</title>
 <meta name="description" content="A home automation dashboard that logs sensor readings to ThingSpeak and takes commands from Blynk. Floor plan heat map, eight field charts, a Blynk-style phone panel and an event log.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Sora:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --bg:#f4f6f8; --card:#ffffff; --ink:#18222d; --muted:#5d6b79; --line:#e1e6eb;
-  --accent:#1f7a8c; --accent-2:#e5593b; --ok:#1f9d6b; --warn:#d9a21b; --bad:#d64545;
-  --room:#f9fbfc; --wall:#9fb0bf; --shadow:0 1px 2px rgba(20,30,40,.06),0 4px 14px rgba(20,30,40,.05);
+  --bg:#E9EEF4; --card:#FFFFFF; --ink:#0F2038; --muted:#5A6B80; --line:#D3DCE7;
+  --accent:#2457D6; --amber:#F2A900; --ok:#12946B; --warn:#C98A00; --bad:#D6453D;
+  --room:#F6F9FC; --wall:#9FB0C3;
+  --bp:#0F2A4D; --bp-line:rgba(160,196,255,.13);
+  --head:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
 @media (prefers-color-scheme:dark){
-  :root{--bg:#0f161d; --card:#17212b; --ink:#e8eef3; --muted:#92a1af; --line:#263340;
-  --accent:#4fb3c6; --room:#1b2733; --wall:#4a5c6c; --shadow:none;}
+  :root{--bg:#0B1424; --card:#121E31; --ink:#E7EEF8; --muted:#8C9DB3; --line:#223048;
+  --accent:#6C97FF; --room:#1b2733; --wall:#4a5c6c; --bp:#0C2140;}
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:64px}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-header{padding:22px 16px 10px;max-width:1180px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between}
-h1{margin:0;font-size:26px;letter-spacing:-.01em}
-header p{margin:4px 0 0;color:var(--muted);max-width:640px}
-.clock{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 14px;box-shadow:var(--shadow);font-variant-numeric:tabular-nums}
+html{scroll-behavior:smooth;scroll-padding-top:60px}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{font-family:var(--head);margin:0}
+a{color:var(--accent)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.top{max-width:1240px;margin:0 auto;padding:28px 20px 20px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:16px;align-items:center;min-width:0}
+.logo{flex:none;width:52px;height:52px;border-radius:12px;background:var(--bp);display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgba(160,196,255,.25)}
+h1{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.top p{margin:6px 0 0;color:var(--muted);max-width:62ch;font-size:14.5px}
+.clock{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 16px;font-variant-numeric:tabular-nums;font-size:14px}
+.clock b{font-family:var(--head);font-weight:600}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--warn)}
 .dot.ok{background:var(--ok);animation:pulse 2s infinite}
 .dot.bad{background:var(--bad)}
 @keyframes pulse{50%{opacity:.35}}
-nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
-nav div{max-width:1180px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto}
-nav a{color:var(--muted);text-decoration:none;padding:6px 14px;border-radius:999px;white-space:nowrap;font-weight:500}
-nav a:hover,nav a.on{background:var(--accent);color:#fff}
-main{max-width:1180px;margin:0 auto;padding:16px}
-section{margin-bottom:34px}
-h2{font-size:20px;margin:6px 0 12px}
-h3{font-size:15px;margin:0 0 6px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--shadow)}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
-.kpi small{color:var(--muted);display:block}
-.kpi b{font-size:24px;font-variant-numeric:tabular-nums}
-.grid-ov{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px}
-@media(max-width:860px){.grid-ov{grid-template-columns:1fr}}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.tabs button,.btn{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;border-radius:999px;cursor:pointer}
-.tabs button.on,.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
-.status-line{font-weight:600;margin-bottom:8px}
+nav{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav div{max-width:1240px;margin:0 auto;padding:0 20px;display:flex;gap:26px;overflow-x:auto}
+nav a{color:var(--muted);text-decoration:none;padding:13px 0 11px;white-space:nowrap;font-weight:500;font-size:14.5px;border-bottom:2px solid transparent}
+nav a:hover{color:var(--ink)}
+nav a.on{color:var(--ink);border-color:var(--accent)}
+main{max-width:1240px;margin:0 auto;padding:20px 20px 10px}
+section{margin-top:52px}
+section#overview{margin-top:0}
+h2{font-size:22px;font-weight:700;letter-spacing:-.015em;margin-bottom:6px}
+h3{font-size:15px;font-weight:600;margin-bottom:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.msg{font-size:14px;color:var(--muted);margin:0 0 14px;max-width:70ch}
+
+/* hero: blueprint floor plan */
+.hero{background-color:var(--bp);background-image:linear-gradient(var(--bp-line) 1px,transparent 1px),linear-gradient(90deg,var(--bp-line) 1px,transparent 1px);background-size:24px 24px;border-radius:16px;color:#E8F0FB;padding:20px;border:1px solid #1f4778}
+.hero-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 20px;align-items:center;margin-bottom:16px}
+.status-line{font-size:14px;color:#B9CCE6}
+.srcbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:14.5px}
+.srcbar b{color:#fff;font-weight:600}
+.srcbar a{color:#9CC0FF}
+.srcbar .muted{color:#9DB4D3;font-size:13.5px}
+.pill{font-weight:600;font-size:13px;padding:4px 12px;border-radius:999px;border:1px solid transparent;font-family:var(--head)}
+.pill.sim,.pill.stale{background:rgba(242,169,0,.18);color:#FFD36B;border-color:rgba(242,169,0,.45)}
+.pill.live{background:rgba(52,211,153,.16);color:#6EE7B7;border-color:rgba(52,211,153,.45)}
+.pill.bad{background:rgba(251,113,133,.16);color:#FDA4AF;border-color:rgba(251,113,133,.45)}
+.pill.wait{background:rgba(255,255,255,.08);color:#C9D8EE;border-color:rgba(255,255,255,.2)}
+.hero-body{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px}
+@media(max-width:900px){.hero-body{grid-template-columns:1fr}}
+.tabs{display:inline-flex;gap:2px;background:rgba(255,255,255,.08);padding:3px;border-radius:9px;margin-bottom:12px}
+.tabs button{font:500 13.5px var(--body);border:0;background:transparent;color:#C9D8EE;padding:6px 14px;border-radius:7px;cursor:pointer}
+.tabs button.on{background:#fff;color:#0F2A4D;font-weight:700}
 svg.plan{width:100%;height:auto;display:block}
-.legend{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:13px}
+.plan text{font-family:var(--head)}
+.halo{animation:pulse 2s infinite}
+.legend{display:flex;align-items:center;gap:10px;margin-top:10px;color:#B9CCE6;font-size:13px}
 .legend i{flex:1;height:8px;border-radius:4px}
-.side .card{margin-bottom:14px}
-.side p{margin:0 0 8px;color:var(--muted);font-size:13px}
+.side .blk{background:rgba(7,22,44,.55);border:1px solid rgba(160,196,255,.2);border-radius:12px;padding:14px 16px;margin-bottom:12px}
+.side .blk:last-child{margin-bottom:0}
+.side h3{color:#fff}
+.side p{margin:0 0 10px;color:#9DB4D3;font-size:13px}
 ul.cells{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
-ul.cells li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:13px}
-.empty{color:var(--muted);font-size:13px}
+ul.cells li{background:rgba(255,255,255,.09);border:1px solid rgba(160,196,255,.22);border-radius:8px;padding:3px 10px;font-size:13px;color:#E8F0FB}
+ul.cells li.empty,.empty{color:#9DB4D3;font-size:13px}
 ul.alerts{list-style:none;margin:0;padding:0;font-size:13px}
-ul.alerts li{padding:6px 0;border-top:1px solid var(--line);display:flex;gap:8px}
+ul.alerts li{padding:7px 0;border-top:1px solid rgba(160,196,255,.18);display:flex;gap:10px}
 ul.alerts li:first-child{border-top:0}
-ul.alerts time{color:var(--muted);font-variant-numeric:tabular-nums}
-.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
-.chart h3{display:flex;justify-content:space-between;align-items:baseline}
-.chart h3 span{font-variant-numeric:tabular-nums;font-weight:700}
-.chart small{color:var(--muted)}
-canvas{width:100%;height:150px;display:block}
-.blynk{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:20px;align-items:start}
-@media(max-width:760px){.blynk{grid-template-columns:1fr}}
-.phone{background:#10171e;border-radius:34px;padding:14px;border:6px solid #2b3946;max-width:340px;margin:0 auto;width:100%;color:#e8eef3}
-.phone .bar{display:flex;justify-content:space-between;font-size:12px;opacity:.7;padding:2px 10px 8px}
-.phone h4{margin:0 0 10px;text-align:center;font-size:15px}
-.gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
-.gauge{background:#1b2733;border-radius:14px;padding:8px;text-align:center}
-.gauge small{color:#92a1af;font-size:11px;display:block}
-.gauge b{font-size:16px;font-variant-numeric:tabular-nums}
+ul.alerts time{color:#9DB4D3;font-variant-numeric:tabular-nums}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:16px}
+@media(max-width:980px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:560px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);padding:16px 18px;display:flex;gap:12px;align-items:center}
+.kpi .ico{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c)}
+.kpi small{color:var(--muted);display:block;font-size:12.5px;line-height:1.3}
+.kpi b{font-size:21px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* charts */
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.chart{padding:16px 16px 10px}
+.chart h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0}
+.chart .cn{display:flex;align-items:center;gap:8px;font-size:14px}
+.chart .cn i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.chart h3 span:last-child{font-size:19px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.chart small{color:var(--muted);font-size:12.5px}
+canvas{width:100%;height:150px;display:block;margin-top:6px}
+
+/* phone */
+.blynk{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:800px){.blynk{grid-template-columns:1fr}}
+.phone{position:relative;background:linear-gradient(165deg,#16243b,#0b1524);border-radius:40px;padding:34px 14px 16px;border:7px solid #060c15;box-shadow:0 0 0 2px #2a3b53,0 26px 50px rgba(8,20,40,.3);max-width:350px;margin:0 auto;width:100%;color:#E8EEF6}
+.phone:before{content:"";position:absolute;top:9px;left:50%;transform:translateX(-50%);width:92px;height:20px;border-radius:12px;background:#060c15}
+.phone .bar{display:flex;justify-content:space-between;font-size:12px;color:#8FA3BC;padding:0 8px 6px}
+.phone h4{margin:0 0 12px;padding:0 8px;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.gauge{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 8px 8px;text-align:center}
+.gauge small{color:#8FA3BC;font-size:11px;display:block;margin-top:2px}
+.gauge b{font:700 17px var(--head);font-variant-numeric:tabular-nums}
 .sw-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.sw{background:#1b2733;border:0;color:#e8eef3;border-radius:14px;padding:10px;text-align:left;cursor:pointer;font:inherit;font-size:13px;display:flex;flex-direction:column;gap:6px;min-height:68px}
-.sw small{color:#92a1af;font-size:11px}
-.sw.on{background:#1f7a8c}
-.sw.on small{color:#d4f1f6}
-.knob{width:34px;height:18px;border-radius:9px;background:#3a4856;position:relative;margin-top:auto}
-.sw.on .knob{background:#fff}
-.knob:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#92a1af;transition:.2s}
-.sw.on .knob:after{left:18px;background:#1f7a8c}
-.slider{background:#1b2733;border-radius:14px;padding:10px;margin-top:8px;font-size:13px}
-.slider label{display:flex;justify-content:space-between}
-.slider input{width:100%;accent-color:#4fb3c6}
+.sw{position:relative;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);color:#E8EEF6;border-radius:16px;padding:12px;text-align:left;cursor:pointer;font:inherit;font-size:13px;display:flex;flex-direction:column;gap:2px;min-height:94px}
+.sw .ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.1);color:#B5C4D8;margin-bottom:8px}
+.sw .nm{font-weight:600}
+.sw small{color:#8FA3BC;font-size:11px}
+.sw.on{background:color-mix(in srgb,var(--c) 24%,#0b1524);border-color:var(--c)}
+.sw.on .ic{background:var(--c);color:#0b1524}
+.sw.on small{color:color-mix(in srgb,var(--c) 40%,#fff)}
+.knob{position:absolute;top:14px;right:12px;width:30px;height:17px;border-radius:9px;background:#3a4856}
+.sw.on .knob{background:var(--c)}
+.knob:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#B5C4D8;transition:left .2s}
+.sw.on .knob:after{left:15px;background:#0b1524}
+.slider{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:10px 12px;margin-top:8px;font-size:13px}
+.slider label{display:flex;justify-content:space-between;margin-bottom:4px}
+.slider input{width:100%;accent-color:#F2A900}
 .scene{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-.scene button{background:#e5593b;border:0;color:#fff;border-radius:14px;padding:10px;font:inherit;font-size:13px;cursor:pointer}
-.scene button.alt{background:#4a5c6c}
+.scene button{background:#F2A900;border:0;color:#0b1524;border-radius:14px;padding:11px;font:700 13px var(--head);cursor:pointer}
+.scene button.alt{background:rgba(255,255,255,.12);color:#E8EEF6}
+
+/* tables */
 table{width:100%;border-collapse:collapse;font-size:14px}
-th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
-th{color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:13px;position:sticky;top:0;background:var(--card)}
+tr:last-child td{border-bottom:0}
 td{font-variant-numeric:tabular-nums}
-.tag{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
-.tag.Blynk{background:#e1f4f7;color:#115e6d;border-color:#b6e2ea}
-.tag.Alert{background:#fde8e8;color:#9b2c2c;border-color:#f5c2c2}
+.tag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--bg);color:var(--muted)}
+.tag.Blynk{background:rgba(36,87,214,.13);color:var(--accent)}
+.tag.Alert{background:rgba(214,69,61,.14);color:var(--bad)}
 .scroll{max-height:340px;overflow:auto}
-.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
-.form label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
-.form input,.form select{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.msg{font-size:13px;color:var(--muted)}
-pre{background:#10171e;color:#d7e3ec;padding:14px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.5}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-top:14px}
-footer{max-width:1180px;margin:0 auto;padding:10px 16px 40px;color:var(--muted);font-size:13px}
+
+/* connect */
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--muted)}
+.form input,.form select{font:inherit;padding:9px 11px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center}
+.btn{font:600 14px var(--body);border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 18px;border-radius:8px;cursor:pointer}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+pre{background:#0A1830;color:#D2E0F2;padding:16px;border-radius:10px;overflow:auto;font-size:12.5px;line-height:1.55;margin:0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px;margin-top:14px}
+
+/* architecture */
+.archwrap{overflow-x:auto}
+.archwrap svg{min-width:780px;width:100%;height:auto;display:block}
+.archwrap text{fill:var(--ink);font-family:var(--body)}
+.archwrap .b{fill:var(--bg);stroke:var(--wall);stroke-width:1.5}
+.archwrap .h{font-size:13px;font-weight:700;fill:var(--muted);font-family:var(--head)}
+.archwrap .s{font-size:11px;fill:var(--muted)}
+.archwrap .t{font-size:13px;font-weight:700;font-family:var(--head)}
+.archwrap .ln{stroke:var(--accent);stroke-width:2;fill:none}
+ol.flow{margin:0;padding-left:22px}
+ol.flow li{margin-bottom:8px}
+footer{max-width:1240px;margin:0 auto;padding:30px 20px 48px;color:var(--muted);font-size:13px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1>Smart home monitoring</h1>
-    <p>A six-room home with temperature, humidity, light, power, air quality and motion sensors. Every reading is logged to ThingSpeak, and the Blynk app switches lights, AC, fan, door lock and the garden pump.</p>
+<header class="top">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/><circle cx="12" cy="15" r="1.7" fill="#F2A900" stroke="none"/></svg></span>
+    <div>
+      <h1>Smart home monitoring</h1>
+      <p>Six rooms, eight data fields. Every reading is logged to ThingSpeak, and the Blynk app switches lights, AC, fan, door lock and the garden pump.</p>
+    </div>
   </div>
   <div class="clock"><span class="dot" id="sdot"></span><span id="sstat">Starting…</span><b id="clock">--:--:--</b></div>
 </header>
 <nav><div id="nav">
-  <a href="#overview" class="on">Overview</a><a href="#thingspeak">ThingSpeak</a><a href="#blynk">Blynk</a><a href="#log">Event log</a><a href="#connect">Connect</a>
+  <a href="#overview" class="on">Overview</a><a href="#thingspeak">ThingSpeak</a><a href="#blynk">Blynk</a><a href="#log">Event log</a><a href="#connect">Connect</a><a href="#architecture">Architecture</a>
 </div></nav>
 <main>
 
 <section id="overview">
-  <h2>Overview</h2>
-  <div class="kpis">
-    <div class="card kpi"><small>Indoor temperature</small><b id="k-temp">--</b></div>
-    <div class="card kpi"><small>Humidity</small><b id="k-hum">--</b></div>
-    <div class="card kpi"><small>Power now</small><b id="k-pow">--</b></div>
-    <div class="card kpi"><small>Energy today</small><b id="k-en">--</b></div>
-    <div class="card kpi"><small>Devices on</small><b id="k-dev">--</b></div>
-    <div class="card kpi"><small>Home mode</small><b id="k-mode">--</b></div>
-  </div>
-  <div class="grid-ov">
-    <div class="card">
+  <div class="hero">
+    <div class="hero-top">
+      <div class="srcbar" id="srcbar"></div>
       <div class="status-line" id="planstatus">Waiting for the first reading</div>
-      <div class="tabs" id="layers">
-        <button data-l="temp" class="on">Temperature</button><button data-l="hum">Humidity</button><button data-l="pow">Power use</button>
+    </div>
+    <div class="hero-body">
+      <div>
+        <div class="tabs" id="layers">
+          <button data-l="temp" class="on">Temperature</button><button data-l="hum">Humidity</button><button data-l="pow">Power use</button>
+        </div>
+        <svg class="plan" id="plan" viewBox="0 0 500 320" role="img" aria-label="Floor plan coloured by the selected sensor layer"></svg>
+        <div class="legend"><span id="lg-lo">Cool 16</span><i id="lg-bar"></i><span id="lg-hi">34 Warm</span></div>
       </div>
-      <svg class="plan" id="plan" viewBox="0 0 500 320" role="img" aria-label="Floor plan coloured by the selected sensor layer"></svg>
-      <div class="legend"><span id="lg-lo">Cool 16</span><i id="lg-bar"></i><span id="lg-hi">34 Warm</span></div>
+      <div class="side">
+        <div class="blk"><h3>Ventilate these rooms</h3><p>Humidity above 65% or CO₂ above 1000 ppm. Open a window or run the fan.</p><ul class="cells" id="c-vent"></ul></div>
+        <div class="blk"><h3>Energy-hungry rooms</h3><p>Over 500 W, or lights on in an empty room.</p><ul class="cells" id="c-energy"></ul></div>
+        <div class="blk"><h3>Alerts</h3><p>Taken from the status text each reading carries.</p><ul class="alerts" id="alerts"></ul></div>
+      </div>
     </div>
-    <div class="side">
-      <div class="card"><h3>Ventilate these rooms</h3><p>High humidity or CO₂ above 1000 ppm: open a window or run the fan.</p><ul class="cells" id="c-vent"></ul></div>
-      <div class="card"><h3>Energy-hungry rooms</h3><p>Over 500 W, or lights on in an empty room.</p><ul class="cells" id="c-energy"></ul></div>
-      <div class="card"><h3>Alerts</h3><p>From the status text each reading carries.</p><ul class="alerts" id="alerts"></ul></div>
-    </div>
+  </div>
+  <div class="kpis">
+    <div class="kpi" style="--c:#E4572E"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0z"/></svg></span><div><small>Indoor temperature</small><b id="k-temp">--</b></div></div>
+    <div class="kpi" style="--c:#2457D6"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><div><small>Humidity</small><b id="k-hum">--</b></div></div>
+    <div class="kpi" style="--c:#7A4DE0"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg></span><div><small>Power now</small><b id="k-pow">--</b></div></div>
+    <div class="kpi" style="--c:#12946B"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></span><div><small>Energy today</small><b id="k-en">--</b></div></div>
+    <div class="kpi" style="--c:#C98A00"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v5"/></svg></span><div><small>Devices on</small><b id="k-dev">--</b></div></div>
+    <div class="kpi" style="--c:#0F9AB3"><span class="ico"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg></span><div><small>Home mode</small><b id="k-mode">--</b></div></div>
   </div>
 </section>
 
@@ -234,6 +307,98 @@ void loop() {
     </div>
   </div>
 </section>
+<section id="architecture">
+  <h2>Architecture and topology</h2>
+  <p class="msg">How a reading travels from a sensor in a room to this page, and how a tap on the phone reaches a relay.</p>
+  <div class="card">
+    <h3>Network topology: star</h3>
+    <div class="archwrap">
+<svg viewBox="0 0 900 420" role="img" aria-label="Topology: six sensors wired to an ESP32, which connects over Wi-Fi to a router, then over the internet to ThingSpeak and Blynk cloud, which serve the web dashboard and the phone app">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--accent)"/></marker></defs>
+  <text class="h" x="95" y="22" text-anchor="middle">Sensors</text>
+  <text class="h" x="295" y="22" text-anchor="middle">Edge node</text>
+  <text class="h" x="470" y="22" text-anchor="middle">Network</text>
+  <text class="h" x="655" y="22" text-anchor="middle">Cloud</text>
+  <text class="h" x="830" y="22" text-anchor="middle">Applications</text>
+
+  <g>
+    <rect class="b" x="10" y="36" width="170" height="44" rx="8"/><text class="t" x="20" y="55">DHT22</text><text class="s" x="20" y="71">Temperature, humidity</text>
+    <rect class="b" x="10" y="92" width="170" height="44" rx="8"/><text class="t" x="20" y="111">LDR</text><text class="s" x="20" y="127">Light level (ADC)</text>
+    <rect class="b" x="10" y="148" width="170" height="44" rx="8"/><text class="t" x="20" y="167">PIR</text><text class="s" x="20" y="183">Motion (digital)</text>
+    <rect class="b" x="10" y="204" width="170" height="44" rx="8"/><text class="t" x="20" y="223">MQ-135</text><text class="s" x="20" y="239">Air quality, CO₂ (ADC)</text>
+    <rect class="b" x="10" y="260" width="170" height="44" rx="8"/><text class="t" x="20" y="279">ACS712</text><text class="s" x="20" y="295">Current, power (ADC)</text>
+    <rect class="b" x="10" y="316" width="170" height="44" rx="8"/><text class="t" x="20" y="335">Flow sensor</text><text class="s" x="20" y="351">Water use (pulses)</text>
+  </g>
+  <g class="ln">
+    <path d="M180 58 L230 130" marker-end="url(#ar)"/><path d="M180 114 L230 155" marker-end="url(#ar)"/>
+    <path d="M180 170 L230 180" marker-end="url(#ar)"/><path d="M180 226 L230 210" marker-end="url(#ar)"/>
+    <path d="M180 282 L230 235" marker-end="url(#ar)"/><path d="M180 338 L230 260" marker-end="url(#ar)"/>
+  </g>
+  <text class="s" x="110" y="385" text-anchor="middle">Wired: GPIO, ADC, 1-wire</text>
+
+  <rect class="b" x="230" y="100" width="130" height="200" rx="10" style="stroke:var(--accent);stroke-width:2.5"/>
+  <text class="t" x="295" y="180" text-anchor="middle">ESP32</text>
+  <text class="s" x="295" y="198" text-anchor="middle">Reads sensors</text>
+  <text class="s" x="295" y="213" text-anchor="middle">Packs 8 fields</text>
+  <text class="s" x="295" y="228" text-anchor="middle">Drives relays</text>
+  <rect class="b" x="230" y="335" width="130" height="58" rx="8"/><text class="t" x="295" y="358" text-anchor="middle">Actuators</text><text class="s" x="295" y="376" text-anchor="middle">Light, AC, fan, pump, lock</text>
+  <path class="ln" d="M295 300 L295 335" marker-end="url(#ar)"/>
+
+  <rect class="b" x="420" y="170" width="100" height="60" rx="10"/><text class="t" x="470" y="196" text-anchor="middle">Wi-Fi router</text><text class="s" x="470" y="214" text-anchor="middle">Star hub</text>
+  <path class="ln" d="M360 200 L420 200" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text class="s" x="390" y="190" text-anchor="middle">Wi-Fi</text>
+
+  <rect class="b" x="580" y="50" width="150" height="80" rx="10"/><text class="t" x="655" y="78" text-anchor="middle">ThingSpeak</text><text class="s" x="655" y="96" text-anchor="middle">Stores 8 fields</text><text class="s" x="655" y="111" text-anchor="middle">Charts, REST API</text>
+  <rect class="b" x="580" y="270" width="150" height="80" rx="10"/><text class="t" x="655" y="298" text-anchor="middle">Blynk cloud</text><text class="s" x="655" y="316" text-anchor="middle">Virtual pins</text><text class="s" x="655" y="331" text-anchor="middle">Device and app link</text>
+  <path class="ln" d="M520 190 L580 100" marker-end="url(#ar)"/>
+  <path class="ln" d="M520 210 L580 300" marker-start="url(#ar)" marker-end="url(#ar)"/>
+  <text class="s" x="552" y="118" text-anchor="end">HTTPS write</text>
+  <text class="s" x="552" y="284" text-anchor="end">Pin updates</text>
+
+  <rect class="b" x="770" y="50" width="120" height="80" rx="10"/><text class="t" x="830" y="82" text-anchor="middle">Web dashboard</text><text class="s" x="830" y="100" text-anchor="middle">This page</text>
+  <rect class="b" x="770" y="270" width="120" height="80" rx="10"/><text class="t" x="830" y="302" text-anchor="middle">Blynk app</text><text class="s" x="830" y="320" text-anchor="middle">Phone</text>
+  <path class="ln" d="M730 90 L770 90" marker-start="url(#ar)"/>
+  <text class="s" x="750" y="80" text-anchor="middle">GET</text>
+  <path class="ln" d="M730 310 L770 310" marker-start="url(#ar)" marker-end="url(#ar)"/>
+</svg>
+    </div>
+    <p class="msg">Arrows show the direction data moves. The dashboard pulls from ThingSpeak, and the phone app both reads and sets Blynk virtual pins.</p>
+  </div>
+
+  <div class="two">
+    <div class="card"><h3>Models used</h3>
+      <table><thead><tr><th>Model</th><th>Where it appears</th></tr></thead><tbody>
+        <tr><td><b>Star topology</b></td><td>Every ESP32 node connects to one Wi-Fi router. A failed node does not stop the others, and a new room only needs one more node.</td></tr>
+        <tr><td><b>Four-layer IoT architecture</b></td><td>Perception, network, cloud and application layers (table below).</td></tr>
+        <tr><td><b>Request–response</b></td><td>The ESP32 sends HTTP requests to ThingSpeak to write readings. This page asks ThingSpeak for the latest feeds every 15 seconds. The client always starts the exchange, so updates are not instant.</td></tr>
+        <tr><td><b>Publish–subscribe style</b></td><td>Blynk virtual pins. The app writes a pin value to the cloud, and the device, which keeps a connection open, receives the change and acts on it.</td></tr>
+        <tr><td><b>Device-to-cloud</b></td><td>The ESP32 reaches cloud services directly through the router, so no local server is needed.</td></tr>
+        <tr><td><b>Edge node</b></td><td>The ESP32 does the first processing: it reads sensors, packs the eight fields, and adds a status text for alerts.</td></tr>
+      </tbody></table>
+    </div>
+    <div class="card"><h3>Data flow, step by step</h3>
+      <ol class="flow">
+        <li>Sensors measure temperature, humidity, light, motion, CO₂, current and water flow.</li>
+        <li>The ESP32 reads them over GPIO and ADC pins and works out power and energy.</li>
+        <li>It joins the home Wi-Fi network (star topology).</li>
+        <li>Every 15 seconds it sends one HTTP request to ThingSpeak with fields 1 to 8 and a status text.</li>
+        <li>ThingSpeak stores the entry and plots it.</li>
+        <li>This dashboard reads the channel feed and redraws the floor plan, charts and alerts.</li>
+        <li>When you tap a switch in the Blynk app, the Blynk cloud updates that virtual pin.</li>
+        <li>The ESP32 sees the new pin value, switches the relay, and reports the new state back.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:14px"><h3>Four-layer architecture in this project</h3>
+    <table><thead><tr><th>Layer</th><th>What it does here</th><th>Technology</th></tr></thead><tbody>
+      <tr><td>1. Perception</td><td>Senses the rooms and switches the devices</td><td>DHT22, LDR, PIR, MQ-135, ACS712, flow sensor, relays, ESP32</td></tr>
+      <tr><td>2. Network</td><td>Carries data between the node and the internet</td><td>Wi-Fi (IEEE 802.11), TCP/IP, HTTP and HTTPS</td></tr>
+      <tr><td>3. Cloud and data processing</td><td>Stores readings, serves them as JSON, relays commands</td><td>ThingSpeak channel and REST API, Blynk cloud</td></tr>
+      <tr><td>4. Application</td><td>Shows the data and lets people control the home</td><td>This web dashboard, Blynk phone app</td></tr>
+    </tbody></table>
+  </div>
+</section>
 </main>
 <footer>IoT Applications and Case Studies · Home automation systems. Demo data is simulated unless a ThingSpeak channel is connected.</footer>
 
@@ -261,7 +426,7 @@ var PATH=[[120,90],[240,60],[360,60],[400,110],[425,140],[300,140],[300,230],[24
 var pathI=0, marker=null;
 
 var LAYERS={
- temp:{label:"Temperature",lo:16,hi:34,unit:"°C",stops:["#2f7fd3","#7fd0c4","#f3e27a","#f19a3e","#d64545"],lo_t:"Cool 16",hi_t:"34 Warm",get:function(r){return r.temp}},
+ temp:{label:"Temperature",lo:22,hi:30,unit:"°C",stops:["#2f7fd3","#7fd0c4","#f3e27a","#f19a3e","#d64545"],lo_t:"Cool 22",hi_t:"30 Warm",get:function(r){return r.temp}},
  hum:{label:"Humidity",lo:30,hi:80,unit:"%",stops:["#f6e7a6","#a6dcc8","#4aa3d8","#2a4fa8"],lo_t:"Dry 30",hi_t:"80 Humid",get:function(r){return r.humid}},
  pow:{label:"Power use",lo:0,hi:1000,unit:"W",stops:["#cfeedd","#8ed3a0","#f3e27a","#f19a3e","#d64545"],lo_t:"0 Idle",hi_t:"1000 W Heavy",get:function(r){return r.power}}
 };
@@ -270,22 +435,27 @@ function hex(c){return [parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),pars
 function ramp(stops,t){
   t=clamp(t,0,1);var n=stops.length-1,i=Math.min(n-1,Math.floor(t*n)),f=t*n-i;
   var a=hex(stops[i]),b=hex(stops[i+1]);
-  return "rgb("+a.map(function(v,k){return Math.round(v+(b[k]-v)*f)}).join(",")+")";
+  return a.map(function(v,k){return Math.round(v+(b[k]-v)*f)});
+}
+function badge(x,y,text,bad){
+  var w=Math.round(text.length*6.3+18);
+  return '<g><rect x="'+x+'" y="'+y+'" width="'+w+'" height="19" rx="9.5" fill="'+(bad?"#D6453D":"#0F2038")+'" fill-opacity=".88"/><text x="'+(x+9)+'" y="'+(y+13)+'" font-size="10.5" font-weight="600" fill="#fff">'+text+'</text></g>';
 }
 function drawPlan(){
   var L=LAYERS[layer],s='';
   ROOMS.forEach(function(r){
-    var v=L.get(r),col=ramp(L.stops,(v-L.lo)/(L.hi-L.lo));
-    s+='<g><rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" fill="'+col+'" fill-opacity=".82" stroke="var(--wall)" stroke-width="3"/>'+
-       '<text x="'+(r.x+10)+'" y="'+(r.y+22)+'" font-size="13" font-weight="600" fill="#18222d">'+r.name+'</text>'+
-       '<text x="'+(r.x+10)+'" y="'+(r.y+42)+'" font-size="16" font-weight="700" fill="#18222d">'+(layer==="pow"?Math.round(v):v.toFixed(1))+' '+L.unit+'</text>'+
-       (r.light?'<text x="'+(r.x+r.w-26)+'" y="'+(r.y+22)+'" font-size="15">💡</text>':'')+
-       (r.id==="bed"&&state.ac?'<text x="'+(r.x+r.w-52)+'" y="'+(r.y+22)+'" font-size="15">❄️</text>':'')+
-       (r.id==="kitchen"&&state.fan?'<text x="'+(r.x+r.w-26)+'" y="'+(r.y+22)+'" font-size="15">🌀</text>':'')+
-       (r.id==="entry"?'<text x="'+(r.x+r.w-26)+'" y="'+(r.y+22)+'" font-size="15">'+(state.lock?'🔒':'🔓')+'</text>':'')+
-       '</g>';
+    var v=L.get(r),c=ramp(L.stops,(v-L.lo)/(L.hi-L.lo)),lum=(0.299*c[0]+0.587*c[1]+0.114*c[2])/255,tx=lum<0.55?"#FFFFFF":"#0F2038";
+    s+='<g><rect x="'+r.x+'" y="'+r.y+'" width="'+r.w+'" height="'+r.h+'" fill="rgb('+c.join(",")+')" fill-opacity=".92" stroke="'+(r.occ?"#F2A900":"#DCE8F7")+'" stroke-width="'+(r.occ?4:2.5)+'"/>'+
+       '<text x="'+(r.x+12)+'" y="'+(r.y+24)+'" font-size="12.5" font-weight="600" fill="'+tx+'" fill-opacity=".85">'+r.name+'</text>'+
+       '<text x="'+(r.x+12)+'" y="'+(r.y+49)+'" font-size="22" font-weight="700" fill="'+tx+'">'+(layer==="pow"?Math.round(v):v.toFixed(1))+'<tspan font-size="12" font-weight="500" dx="3">'+L.unit+'</tspan></text></g>';
+    var tag="",bad=false;
+    if(r.id==="living"&&state.living&&!state.away)tag="Light "+state.dim+"%";
+    if(r.id==="bed"&&state.ac)tag="AC "+state.setp+" °C";
+    if(r.id==="kitchen"&&state.fan)tag="Fan on";
+    if(r.id==="entry"){tag=state.lock?"Locked":"Unlocked";bad=!state.lock}
+    if(tag)s+=badge(r.x+r.w-Math.round(tag.length*6.3+18)-10,r.y+10,tag,bad);
   });
-  s+='<g id="mk" style="transition:transform '+(TICK-200)+'ms linear;transform:translate('+PATH[pathI][0]+'px,'+PATH[pathI][1]+'px);opacity:'+(state.away||MODE==="live"?0:1)+'"><circle r="11" fill="#18222d" fill-opacity=".18"/><circle r="6" fill="#18222d" stroke="#fff" stroke-width="2"/></g>';
+  s+='<g id="mk" style="transition:transform '+(TICK-200)+'ms linear;transform:translate('+PATH[pathI][0]+'px,'+PATH[pathI][1]+'px);opacity:'+(state.away||MODE==="live"?0:1)+'"><circle class="halo" r="15" fill="#F2A900" fill-opacity=".3"/><circle r="6.5" fill="#F2A900" stroke="#fff" stroke-width="2.5"/></g>';
   $("#plan").innerHTML=s;
 }
 function setLegend(){
@@ -301,6 +471,27 @@ var state={
   kwh:0
 };
 var MODE="sim",cfg={ch:"",rk:"",bt:""};
+var chan={id:"",name:"",last:null,err:"",ok:false,announced:false};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmtDT(d){return d.toLocaleString([],{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})}
+function ago(ms){var m=Math.round(ms/60000);if(m<60)return m+" min";var h=Math.round(m/60);return h<48?h+" h":Math.round(h/24)+" days"}
+function drawSrc(){
+  var h="";
+  if(MODE!=="live"){
+    h='<span class="pill sim">Simulated data</span><span class="muted">Demo readings generated in your browser. Connect a ThingSpeak channel under <a href="#connect">Connect</a> to go live.</span>';
+  }else if(chan.ok){
+    var age=Date.now()-chan.last.getTime(),fresh=age<90000;
+    h='<span class="pill '+(fresh?"live":"stale")+'">Connected</span>'+
+      '<span>Channel ID <b>'+esc(chan.id)+'</b>, <b>'+esc(chan.name||"Unnamed channel")+'</b></span>'+
+      '<span class="muted">Last entry '+esc(fmtDT(chan.last))+(fresh?"":", no new data for "+ago(age))+'</span>';
+  }else if(chan.err){
+    h='<span class="pill bad">Not connected</span><span>Channel ID <b>'+esc(cfg.ch)+'</b></span><span class="muted">'+esc(chan.err)+'</span>';
+  }else{
+    h='<span class="pill wait">Connecting…</span><span>Channel ID <b>'+esc(cfg.ch)+'</b></span>';
+  }
+  $("#srcbar").innerHTML=h;
+  $("#ts-note").textContent=MODE==="live"?"Eight fields from your ThingSpeak channel, one chart each. The page re-reads the channel every 15 seconds.":"Eight fields, one chart each, updated every 5 seconds in this demo (ThingSpeak's free tier accepts one write every 15 seconds).";
+}
 var hist=[],alerts=[],events=[];
 var SW=[
  {k:"living",pin:"V1",name:"Living light",sub:"Relay 1"},
@@ -365,7 +556,7 @@ function seed(){
 
 /* ---------- ThingSpeak live ---------- */
 function loadLive(){
-  if(!cfg.ch){setSync("bad","Enter a channel ID");return Promise.resolve()}
+  if(!cfg.ch){chan.ok=false;chan.err="Enter a channel ID under Connect.";setSync("bad","Not connected");drawSrc();return Promise.resolve()}
   var url="https://api.thingspeak.com/channels/"+encodeURIComponent(cfg.ch)+"/feeds.json?results="+MAXPTS+(cfg.rk?"&api_key="+encodeURIComponent(cfg.rk):"");
   return fetch(url).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
     var feeds=(j.feeds||[]).map(function(e){
@@ -373,13 +564,25 @@ function loadLive(){
       return {t:new Date(e.created_at),f:f,status:e.status||""};
     });
     if(!feeds.length)throw new Error("channel has no data");
-    hist=feeds;
+    hist=feeds;chan.id=cfg.ch;chan.name=(j.channel&&j.channel.name)||"";
     var l=feeds[feeds.length-1].f;
     ROOMS.forEach(function(r){r.temp=l[0]+r.off;r.humid=l[1]+r.hum;r.power=l[3]/ROOMS.length;r.co2=l[6];r.occ=false;r.light=false});
     state.kwh=l[4];
-    setSync("ok","Live · "+hhmmss(hist[hist.length-1].t));
+    chan.ok=true;chan.err="";chan.last=hist[hist.length-1].t;
+    var age=Date.now()-chan.last.getTime();
+    if(age<90000)setSync("ok","Connected to channel "+chan.id);
+    else setSync("","Connected, no new data");
+    $("#cf-msg").textContent="Connected to channel "+chan.id+(chan.name?" ("+chan.name+")":"")+". Last entry "+fmtDT(chan.last)+".";
+    if(!chan.announced){chan.announced=true;addEvent("System","Connected to ThingSpeak channel "+chan.id+" ("+(chan.name||"unnamed")+")")}
+    drawSrc();
     return true;
-  }).catch(function(e){setSync("bad","ThingSpeak error: "+e.message)});
+  }).catch(function(e){
+    var m=/^HTTP (400|401|404)/.test(e.message)?e.message+": channel not found or private. Check the ID and read key.":e.message;
+    chan.ok=false;chan.err=m;
+    setSync("bad","Not connected");
+    $("#cf-msg").textContent="Could not connect: "+m;
+    drawSrc();
+  });
 }
 
 /* ---------- Blynk ---------- */
@@ -400,9 +603,20 @@ function toggle(k){
   blynkWrite(s.pin.toLowerCase(),state[k]?1:0);
   drawAll();
 }
+var ICONS={
+ living:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>',
+ ac:'<path d="M12 2v20M4 7l16 10M20 7L4 17"/>',
+ fan:'<circle cx="12" cy="12" r="2"/><path d="M12 10c0-4 1-7 4-7 2 0 2 3-1 5M14 12c4 0 7 1 7 4 0 2-3 2-5-1M12 14c0 4-1 7-4 7-2 0-2-3 1-5M10 12c-4 0-7-1-7-4 0-2 3-2 5 1"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ pump:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+ away:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/>'
+};
+var COL={living:"#F2A900",ac:"#38BDF8",fan:"#2DD4BF",lock:"#34D399",pump:"#60A5FA",away:"#FB7185"};
 function drawSwitches(){
   $("#switches").innerHTML=SW.map(function(s){
-    return '<button class="sw'+(state[s.k]?' on':'')+'" data-k="'+s.k+'"><span>'+s.name+'</span><small>'+s.pin+' · '+s.sub+'</small><span class="knob"></span></button>';
+    return '<button class="sw'+(state[s.k]?' on':'')+'" data-k="'+s.k+'" style="--c:'+COL[s.k]+'" aria-pressed="'+(state[s.k]?"true":"false")+'">'+
+      '<span class="ic"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+ICONS[s.k]+'</svg></span>'+
+      '<span class="nm">'+s.name+'</span><small>'+s.pin+', '+s.sub+'</small><span class="knob"></span></button>';
   }).join("");
   Array.prototype.forEach.call(document.querySelectorAll(".sw"),function(b){b.onclick=function(){toggle(b.dataset.k)}});
   $("#dim-v").textContent=state.dim+"%";$("#ac-v").textContent=state.setp+" °C";
@@ -420,21 +634,22 @@ function gauge(id,v,lo,hi,color){
 
 /* ---------- charts ---------- */
 var CH=[
- {n:"Temperature",u:"°C",c:"#e5593b",d:1},
- {n:"Humidity",u:"%",c:"#2f7fd3",d:0},
- {n:"Light level",u:"lux",c:"#d9a21b",d:0},
- {n:"Power",u:"W",c:"#7a5af8",d:0},
- {n:"Energy today",u:"kWh",c:"#1f9d6b",d:3},
+ {n:"Temperature",u:"°C",c:"#E4572E",d:1},
+ {n:"Humidity",u:"%",c:"#2457D6",d:0},
+ {n:"Light level",u:"lux",c:"#E39B00",d:0},
+ {n:"Power",u:"W",c:"#7A4DE0",d:0},
+ {n:"Energy today",u:"kWh",c:"#12946B",d:3},
  {n:"Motion events",u:"",c:"#d6409f",d:0},
  {n:"CO₂",u:"ppm",c:"#0f9ab3",d:0},
  {n:"Water use",u:"L/min",c:"#5b6b7c",d:1}
 ];
 function buildCharts(){
   $("#charts").innerHTML=CH.map(function(c,i){
-    return '<div class="card chart"><h3>Field '+(i+1)+' · '+c.n+'<span id="cv'+i+'">--</span></h3><small>'+(c.u||"count")+' vs time</small><canvas id="cc'+i+'"></canvas></div>';
+    return '<div class="card chart"><h3><span class="cn"><i style="background:'+c.c+'"></i>'+c.n+'</span><span id="cv'+i+'">--</span></h3><small>Field '+(i+1)+', '+(c.u||"events")+' over time</small><canvas id="cc'+i+'"></canvas></div>';
   }).join("");
 }
 function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim()}
+function rgba(h,a){var c=hex(h);return "rgba("+c[0]+","+c[1]+","+c[2]+","+a+")"}
 function drawChart(i){
   var cv=$("#cc"+i),dpr=window.devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
   if(!w)return;
@@ -442,22 +657,28 @@ function drawChart(i){
   var g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,w,h);
   var data=hist.map(function(p){return p.f[i]});if(!data.length)return;
   var mn=Math.min.apply(null,data),mx=Math.max.apply(null,data);
-  if(mx-mn<1e-9){mx=mn+1}var padv=(mx-mn)*.15;mn-=padv;mx+=padv;
-  var L=40,R=8,T=8,B=20,pw=w-L-R,ph=h-T-B,line=css("--line"),mu=css("--muted");
-  g.font="11px system-ui";g.fillStyle=mu;g.strokeStyle=line;g.lineWidth=1;
+  var nonneg=mn>=0;if(mx-mn<1e-9){mx=mn+1}var padv=(mx-mn)*.15;mn-=padv;mx+=padv;if(nonneg&&mn<0)mn=0;
+  var L=40,R=10,T=10,B=22,pw=w-L-R,ph=h-T-B,line=css("--line"),mu=css("--muted"),col=CH[i].c;
+  g.font="11px DM Sans, system-ui, sans-serif";g.fillStyle=mu;g.strokeStyle=line;g.lineWidth=1;g.setLineDash([2,4]);
   for(var k=0;k<=3;k++){
     var y=T+ph*k/3;g.beginPath();g.moveTo(L,y);g.lineTo(w-R,y);g.stroke();
-    var v=mx-(mx-mn)*k/3;g.textAlign="right";g.fillText(v.toFixed(CH[i].d>1?1:CH[i].d===0&&mx-mn<5?1:CH[i].d),L-5,y+4);
+    var v=mx-(mx-mn)*k/3;g.textAlign="right";g.fillText(v.toFixed(CH[i].d===0&&mx-mn<5?1:CH[i].d),L-6,y+4);
   }
-  g.textAlign="center";
+  g.setLineDash([]);g.textAlign="center";
   [0,Math.floor(data.length/2),data.length-1].forEach(function(j){
-    var x=L+pw*j/(data.length-1||1);g.fillText(pad(hist[j].t.getMinutes())+":"+pad(hist[j].t.getSeconds()),x,h-5);
+    var x=L+pw*j/(data.length-1||1);g.textAlign=j===data.length-1&&j>0?"right":"center";g.fillText(pad(hist[j].t.getMinutes())+":"+pad(hist[j].t.getSeconds()),x,h-6);
   });
-  var xy=function(j){return [L+pw*j/(data.length-1||1),T+ph*(1-(data[j]-mn)/(mx-mn))]};
-  g.beginPath();data.forEach(function(_,j){var p=xy(j);j?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])});
-  g.strokeStyle=CH[i].c;g.lineWidth=2;g.stroke();
-  g.lineTo(L+pw,T+ph);g.lineTo(L,T+ph);g.closePath();g.globalAlpha=.12;g.fillStyle=CH[i].c;g.fill();g.globalAlpha=1;
-  var lp=xy(data.length-1);g.beginPath();g.arc(lp[0],lp[1],3.5,0,7);g.fillStyle=CH[i].c;g.fill();
+  var pts=data.map(function(_,j){return [L+pw*j/(data.length-1||1),T+ph*(1-(data[j]-mn)/(mx-mn))]});
+  g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+  for(var j=1;j<pts.length-1;j++){var xc=(pts[j][0]+pts[j+1][0])/2,yc=(pts[j][1]+pts[j+1][1])/2;g.quadraticCurveTo(pts[j][0],pts[j][1],xc,yc)}
+  if(pts.length>1)g.lineTo(pts[pts.length-1][0],pts[pts.length-1][1]);
+  g.strokeStyle=col;g.lineWidth=2.2;g.lineJoin="round";g.lineCap="round";g.stroke();
+  g.lineTo(L+pw,T+ph);g.lineTo(L,T+ph);g.closePath();
+  var gr=g.createLinearGradient(0,T,0,T+ph);gr.addColorStop(0,rgba(col,.3));gr.addColorStop(1,rgba(col,0));
+  g.fillStyle=gr;g.fill();
+  var lp=pts[pts.length-1];
+  g.beginPath();g.arc(lp[0],lp[1],7,0,7);g.fillStyle=rgba(col,.2);g.fill();
+  g.beginPath();g.arc(lp[0],lp[1],3.8,0,7);g.fillStyle=col;g.fill();g.lineWidth=1.5;g.strokeStyle=css("--card");g.stroke();
   var last=data[data.length-1];
   $("#cv"+i).textContent=last.toFixed(CH[i].d)+(CH[i].u?" "+CH[i].u:"");
 }
@@ -489,7 +710,7 @@ function drawInsights(){
   }
   $("#alerts").innerHTML=alerts.length?alerts.map(function(a){return "<li><time>"+hhmmss(a.t)+"</time><span>"+a.text+"</span></li>"}).join(""):'<li class="empty">No alerts. All readings are normal.</li>';
   var occ=ROOMS.filter(function(r){return r.occ})[0];
-  $("#planstatus").textContent=MODE==="live"?"Live channel · "+hhmmss(h.t):(state.away?"Nobody home · away mode on":(occ?"Motion in "+occ.name:"Home · no motion"))+" · "+LAYERS[layer].label;
+  var ps=MODE==="live"?"Showing channel data":(state.away?"Nobody home, away mode on":(occ?"Motion in "+occ.name:"Home, no motion"));$("#planstatus").textContent=ps+" · "+LAYERS[layer].label.toLowerCase()+" layer";
 }
 function drawLog(){
   $("#logbody").innerHTML=events.map(function(e){return "<tr><td>"+hhmmss(e.t)+"</td><td><span class='tag "+e.src+"'>"+e.src+"</span></td><td>"+e.text+"</td></tr>"}).join("")||"<tr><td colspan=3 class='empty'>No events yet.</td></tr>";
@@ -509,14 +730,15 @@ function tick(){
   if(MODE==="live"){loadLive().then(drawAll);return}
   hist.push(step(new Date(),true));
   if(hist.length>MAXPTS)hist.shift();
-  setSync("ok","Simulated · synced");
+  setSync("ok","Simulated data");
   drawAll();
 }
 var timer=null;
 function start(){
   if(timer)clearInterval(timer);
+  chan={id:"",name:"",last:null,err:"",ok:false,announced:false};drawSrc();
   if(MODE==="live"){loadLive().then(drawAll)}else{
-    hist=[];seed();setSync("ok","Simulated · synced");drawAll();
+    hist=[];seed();setSync("ok","Simulated data");drawAll();
   }
   timer=setInterval(tick,MODE==="live"?15000:TICK);
 }
@@ -557,7 +779,7 @@ $("#cf-reset").onclick=function(){
 var links=document.querySelectorAll("#nav a");
 window.addEventListener("scroll",function(){
   var cur="overview";
-  ["overview","thingspeak","blynk","log","connect"].forEach(function(id){if($("#"+id).getBoundingClientRect().top<120)cur=id});
+  ["overview","thingspeak","blynk","log","connect","architecture"].forEach(function(id){if($("#"+id).getBoundingClientRect().top<120)cur=id});
   Array.prototype.forEach.call(links,function(a){a.classList.toggle("on",a.getAttribute("href")==="#"+cur)});
 },{passive:true});
 window.addEventListener("resize",function(){for(var i=0;i<8;i++)drawChart(i)});
